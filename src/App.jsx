@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Toolbar from "./components/Toolbar/Toolbar";
 import TableView from "./components/TableView/TableView";
+import GalleryView from "./components/GalleryView/GalleryView";
 import { fetchMovies } from "./services/api";
 
 const PAGE_SIZE = 10;
@@ -10,45 +11,86 @@ export default function App() {
   const [locale, setLocale] = useState("en-US");
   const [avgLikes, setAvgLikes] = useState(2);
   const [avgReviews, setAvgReviews] = useState(2);
-  const [page, setPage] = useState(0);
-  const [movies, setMovies] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [viewMode, setViewMode] = useState("table");
+
+  const [tablePage, setTablePage] = useState(0);
+  const [tableMovies, setTableMovies] = useState([]);
+  const [tableLoading, setTableLoading] = useState(false);
+
+  const [galleryPage, setGalleryPage] = useState(0);
+  const [galleryMovies, setGalleryMovies] = useState([]);
+  const [galleryLoading, setGalleryLoading] = useState(false);
+
+  const params = { seed, locale, avgLikes, avgReviews };
 
   useEffect(() => {
+    if (viewMode !== "table") return;
     let ignore = false;
-    setLoading(true);
+    setTableLoading(true);
 
-    fetchMovies({ seed, locale, page, pageSize: PAGE_SIZE, avgLikes, avgReviews })
+    fetchMovies({ ...params, page: tablePage, pageSize: PAGE_SIZE })
       .then((data) => {
-        if (!ignore) setMovies(data);
+        if (!ignore) setTableMovies(data);
       })
       .finally(() => {
-        if (!ignore) setLoading(false);
+        if (!ignore) setTableLoading(false);
       });
 
     return () => {
       ignore = true;
     };
-  }, [seed, locale, avgLikes, avgReviews, page]);
+  }, [viewMode, seed, locale, avgLikes, avgReviews, tablePage]);
+
+  useEffect(() => {
+    if (viewMode !== "gallery") return;
+    setGalleryMovies([]);
+    setGalleryPage(0);
+  }, [viewMode, seed, locale, avgLikes, avgReviews]);
+
+  useEffect(() => {
+    if (viewMode !== "gallery") return;
+    let ignore = false;
+    setGalleryLoading(true);
+
+    fetchMovies({ ...params, page: galleryPage, pageSize: PAGE_SIZE })
+      .then((data) => {
+        if (!ignore) setGalleryMovies((prev) => [...prev, ...data]);
+      })
+      .finally(() => {
+        if (!ignore) setGalleryLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [viewMode, seed, locale, avgLikes, avgReviews, galleryPage]);
+
+  const handleLoadMore = useCallback(() => {
+    setGalleryPage((prev) => prev + 1);
+  }, []);
+
+  function resetPages() {
+    setTablePage(0);
+  }
 
   function handleSeedChange(value) {
     setSeed(value);
-    setPage(0);
+    resetPages();
   }
 
   function handleLocaleChange(value) {
     setLocale(value);
-    setPage(0);
+    resetPages();
   }
 
   function handleAvgLikesChange(value) {
     setAvgLikes(value);
-    setPage(0);
+    resetPages();
   }
 
   function handleAvgReviewsChange(value) {
     setAvgReviews(value);
-    setPage(0);
+    resetPages();
   }
 
   return (
@@ -64,7 +106,25 @@ export default function App() {
         onAvgReviewsChange={handleAvgReviewsChange}
       />
 
-      <TableView movies={movies} page={page} onPageChange={setPage} loading={loading} />
+      <div className="view-toggle">
+        <button onClick={() => setViewMode("table")} disabled={viewMode === "table"}>
+          Table View
+        </button>
+        <button onClick={() => setViewMode("gallery")} disabled={viewMode === "gallery"}>
+          Gallery View
+        </button>
+      </div>
+
+      {viewMode === "table" ? (
+        <TableView
+          movies={tableMovies}
+          page={tablePage}
+          onPageChange={setTablePage}
+          loading={tableLoading}
+        />
+      ) : (
+        <GalleryView movies={galleryMovies} onLoadMore={handleLoadMore} loading={galleryLoading} />
+      )}
     </div>
   );
 }
