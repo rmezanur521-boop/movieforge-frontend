@@ -553,6 +553,9 @@ tbody td {
   cursor: pointer;
 }
 
+.autoplay-active {
+  color: var(--color-primary) !important;
+}
 /* ===== Tablet responsive (<=900px) ===== */
 @media (max-width: 900px) {
   .app {

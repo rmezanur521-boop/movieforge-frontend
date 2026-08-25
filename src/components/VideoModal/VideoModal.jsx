@@ -2,16 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import {
   Play,
   Pause,
-  SkipForward,
   Volume2,
   VolumeX,
-  Captions,
-  Settings,
-  PictureInPicture2,
   Maximize,
   Minimize,
   ChevronLeft,
   ChevronRight,
+  Repeat,
   X,
   ThumbsUp,
   MessageCircle,
@@ -31,21 +28,39 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
   const containerRef = useRef(null);
   const audioRef = useRef(null);
   const progressRef = useRef(0);
+  const onNextRef = useRef(onNext);
+  const pendingAutoPlayRef = useRef(false);
+
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [muted, setMuted] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showReviews, setShowReviews] = useState(true);
+  const [autoplay, setAutoplay] = useState(() => localStorage.getItem("movieforge-autoplay") !== "false");
 
   const duration = movie.trailer.durationMs;
 
   useEffect(() => {
+    onNextRef.current = onNext;
+  }, [onNext]);
+
+  useEffect(() => {
+    localStorage.setItem("movieforge-autoplay", String(autoplay));
+  }, [autoplay]);
+
+  useEffect(() => {
     progressRef.current = 0;
     setProgress(0);
-    setPlaying(false);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
+    }
+
+    if (pendingAutoPlayRef.current) {
+      pendingAutoPlayRef.current = false;
+      setPlaying(true);
+    } else {
+      setPlaying(false);
     }
   }, [movie.index]);
 
@@ -85,12 +100,17 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
       } else {
         setPlaying(false);
         audio?.pause();
+
+        if (autoplay && onNextRef.current) {
+          pendingAutoPlayRef.current = true;
+          setTimeout(() => onNextRef.current(), 500);
+        }
       }
     }
 
     frameId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frameId);
-  }, [playing, movie, duration]);
+  }, [playing, movie, duration, autoplay]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -100,7 +120,16 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
 
   useEffect(() => {
     function handleFullscreenChange() {
-      setIsFullscreen(document.fullscreenElement === containerRef.current);
+      const active = document.fullscreenElement === containerRef.current;
+      setIsFullscreen(active);
+
+      if (!active && screen.orientation?.unlock) {
+        try {
+          screen.orientation.unlock();
+        } catch {
+          // orientation unlock not supported on this browser
+        }
+      }
     }
 
     document.addEventListener("fullscreenchange", handleFullscreenChange);
@@ -113,12 +142,6 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
       setProgress(0);
     }
     setPlaying((p) => !p);
-  }
-
-  function restart() {
-    progressRef.current = 0;
-    setProgress(0);
-    setPlaying(true);
   }
 
   function handleSeekClick(e) {
@@ -135,9 +158,18 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
   function handleFullscreenToggle() {
     if (isFullscreen) {
       document.exitFullscreen?.();
-    } else {
-      containerRef.current?.requestFullscreen?.();
+      return;
     }
+
+    containerRef.current?.requestFullscreen?.()
+      .then(() => {
+        if (screen.orientation?.lock) {
+          screen.orientation.lock("landscape").catch(() => {
+            // orientation lock not supported on this browser (e.g. iOS Safari)
+          });
+        }
+      })
+      .catch(() => {});
   }
 
   const avgRating = movie.reviews.length
@@ -176,6 +208,7 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
         <div className="video-player" ref={containerRef}>
           <canvas ref={canvasRef} width={960} height={540} />
           <audio ref={audioRef} src={`/audio/${movie.trailer.musicTrack}`} preload="auto" />
+          <div className="video-overlay-title">OFFICIAL TRAILER</div>
 
           {onPrev && (
             <button className="nav-side-btn nav-left" onClick={onPrev}>
@@ -197,9 +230,6 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
                 <button onClick={togglePlay}>
                   {playing ? <Pause size={18} /> : <Play size={18} />}
                 </button>
-                <button onClick={restart}>
-                  <SkipForward size={18} />
-                </button>
                 <button onClick={() => setMuted((m) => !m)}>
                   {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
                 </button>
@@ -208,14 +238,12 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
                 </span>
               </div>
               <div className="controls-right">
-                <button title="Captions">
-                  <Captions size={18} />
-                </button>
-                <button title="Settings">
-                  <Settings size={18} />
-                </button>
-                <button title="Picture in Picture">
-                  <PictureInPicture2 size={18} />
+                <button
+                  title="Autoplay next"
+                  className={autoplay ? "autoplay-active" : ""}
+                  onClick={() => setAutoplay((a) => !a)}
+                >
+                  <Repeat size={18} />
                 </button>
                 <button title="Fullscreen" onClick={handleFullscreenToggle}>
                   {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}

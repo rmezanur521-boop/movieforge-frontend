@@ -9,8 +9,8 @@ const PAGE_SIZE = 10;
 export default function App() {
   const [seed, setSeed] = useState(12345);
   const [locale, setLocale] = useState("en-US");
-  const [avgLikes, setAvgLikes] = useState(2);
-  const [avgReviews, setAvgReviews] = useState(2);
+  const [avgLikes, setAvgLikes] = useState(5);
+  const [avgReviews, setAvgReviews] = useState(3);
   const [viewMode, setViewMode] = useState("table");
 
   const [tablePage, setTablePage] = useState(0);
