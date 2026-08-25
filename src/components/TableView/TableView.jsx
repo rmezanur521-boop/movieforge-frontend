@@ -1,16 +1,38 @@
 import { useState } from "react";
-import { Film, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from "lucide-react";
+import { Film, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import MovieDetail from "../MovieDetail/MovieDetail";
+import { exportTrailersAsZip } from "../../utils/exportTrailers";
 
 export default function TableView({ movies, page, onPageChange, loading }) {
   const [expandedIndex, setExpandedIndex] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(null);
 
   function toggleExpand(index) {
     setExpandedIndex((prev) => (prev === index ? null : index));
   }
 
+  async function handleExport() {
+    setExporting(true);
+    setExportProgress({ done: 0, total: movies.length });
+
+    await exportTrailersAsZip(movies, (done, total) => {
+      setExportProgress({ done, total });
+    });
+
+    setExporting(false);
+    setExportProgress(null);
+  }
+
   return (
     <div className="table-view">
+      <div className="table-toolbar">
+        <button className="export-btn" onClick={handleExport} disabled={exporting || movies.length === 0}>
+          <Download size={16} />
+          {exporting ? `Exporting ${exportProgress?.done}/${exportProgress?.total}...` : "Export Page as ZIP"}
+        </button>
+      </div>
+
       <table>
         <thead>
           <tr>
