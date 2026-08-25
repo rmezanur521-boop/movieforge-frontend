@@ -107,10 +107,10 @@ export default function App() {
       />
 
       <div className="view-toggle">
-        <button onClick={() => setViewMode("table")} disabled={viewMode === "table"}>
+        <button className={viewMode === "table" ? "active" : ""} onClick={() => setViewMode("table")}>
           Table View
         </button>
-        <button onClick={() => setViewMode("gallery")} disabled={viewMode === "gallery"}>
+        <button className={viewMode === "gallery" ? "active" : ""} onClick={() => setViewMode("gallery")}>
           Gallery View
         </button>
       </div>
