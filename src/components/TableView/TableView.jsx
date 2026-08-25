@@ -1,4 +1,13 @@
+import { useState } from "react";
+import MovieDetail from "../MovieDetail/MovieDetail";
+
 export default function TableView({ movies, page, onPageChange, loading }) {
+  const [expandedIndex, setExpandedIndex] = useState(null);
+
+  function toggleExpand(index) {
+    setExpandedIndex((prev) => (prev === index ? null : index));
+  }
+
   return (
     <div className="table-view">
       <table>
@@ -13,13 +22,22 @@ export default function TableView({ movies, page, onPageChange, loading }) {
         </thead>
         <tbody>
           {movies.map((movie) => (
-            <tr key={movie.index}>
-              <td>{movie.index}</td>
-              <td>{movie.title}</td>
-              <td>{movie.actors.join(", ")}</td>
-              <td>{movie.year}</td>
-              <td>{movie.genre}</td>
-            </tr>
+            <>
+              <tr key={movie.index} onClick={() => toggleExpand(movie.index)} className="clickable-row">
+                <td>{movie.index}</td>
+                <td>{movie.title}</td>
+                <td>{movie.actors.join(", ")}</td>
+                <td>{movie.year}</td>
+                <td>{movie.genre}</td>
+              </tr>
+              {expandedIndex === movie.index && (
+                <tr key={`${movie.index}-detail`}>
+                  <td colSpan={5}>
+                    <MovieDetail movie={movie} />
+                  </td>
+                </tr>
+              )}
+            </>
           ))}
         </tbody>
       </table>
