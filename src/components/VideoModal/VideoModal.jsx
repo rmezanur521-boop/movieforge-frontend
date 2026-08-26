@@ -12,7 +12,9 @@ import {
   X,
   ThumbsUp,
   MessageCircle,
-  Star
+  Star,
+  ChevronUp,
+  ChevronDown
 } from "lucide-react";
 import { drawTrailerFrame } from "../../utils/trailerRenderer";
 
@@ -35,7 +37,7 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
   const [progress, setProgress] = useState(0);
   const [muted, setMuted] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showReviews, setShowReviews] = useState(true);
+  const [showReviews, setShowReviews] = useState(false); 
   const [autoplay, setAutoplay] = useState(() => localStorage.getItem("movieforge-autoplay") !== "false");
 
   const duration = movie.trailer.durationMs;
@@ -88,25 +90,25 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
     const start = performance.now() - progressRef.current * duration;
     let frameId;
 
-    function animate(now) {
-      const elapsed = now - start;
-      const next = Math.min(elapsed / duration, 1);
-      progressRef.current = next;
-      setProgress(next);
-      drawTrailerFrame(ctx, canvas.width, canvas.height, movie.title, movie.trailer, next);
-
-      if (next < 1) {
-        frameId = requestAnimationFrame(animate);
-      } else {
-        setPlaying(false);
-        audio?.pause();
-
-        if (autoplay && onNextRef.current) {
-          pendingAutoPlayRef.current = true;
-          setTimeout(() => onNextRef.current(), 500);
+     function animate(now) {
+          const elapsed = now - start;
+          const next = Math.max(0, Math.min(elapsed / duration, 1)); 
+          progressRef.current = next;
+          setProgress(next);
+          drawTrailerFrame(ctx, canvas.width, canvas.height, movie.title, movie.trailer, next);
+    
+          if (next < 1) {
+            frameId = requestAnimationFrame(animate);
+          } else {
+            setPlaying(false);
+            audio?.pause();
+    
+            if (autoplay && onNextRef.current) {
+              pendingAutoPlayRef.current = true;
+              setTimeout(() => onNextRef.current(), 500);
+            }
+          }
         }
-      }
-    }
 
     frameId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frameId);
@@ -127,7 +129,7 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
         try {
           screen.orientation.unlock();
         } catch {
-          // orientation unlock not supported on this browser
+          
         }
       }
     }
@@ -165,7 +167,7 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
       .then(() => {
         if (screen.orientation?.lock) {
           screen.orientation.lock("landscape").catch(() => {
-            // orientation lock not supported on this browser (e.g. iOS Safari)
+            
           });
         }
       })
@@ -254,16 +256,20 @@ export default function VideoModal({ movie, onClose, onPrev, onNext }) {
         </div>
 
         <div className="video-modal-badges">
-          <span className="likes-badge">
-            <ThumbsUp size={14} /> {movie.likes} Likes
-          </span>
           <button className="reviews-badge" onClick={() => setShowReviews((s) => !s)}>
-            <MessageCircle size={14} /> {movie.reviews.length} Reviews
+            <ThumbsUp size={14} /> <MessageCircle size={14} /> Likes & Reviews
+            {showReviews ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </div>
 
         {showReviews && (
           <div className="reviews-list">
+            <div className="likes-summary">
+              <ThumbsUp size={14} /> {movie.likes} Likes
+            </div>
+            <div className="reviews-summary">
+              <MessageCircle size={14} /> {movie.reviews.length} Reviews
+            </div>
             {movie.reviews.map((review, i) => (
               <div className="review-row" key={i}>
                 <div className="review-avatar">{review.reviewerName.charAt(0)}</div>

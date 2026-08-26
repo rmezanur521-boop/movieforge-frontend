@@ -280,6 +280,24 @@ tbody td {
   gap: 4px;
 }
 
+.card-stats-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  background: none;
+  border: 1px solid var(--color-border, #444);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.card-stats-toggle:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
 /* ===== Video Modal (VideoModal.jsx) ===== */
 .video-modal-overlay {
   position: fixed;
@@ -482,6 +500,17 @@ tbody td {
 .reviews-list {
   display: flex;
   flex-direction: column;
+}
+
+.likes-summary,
+.reviews-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  padding: 6px 0;
 }
 
 .review-row {

@@ -1,16 +1,77 @@
-# React + Vite
+# MovieForge
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A single-page React app that showcases a fake movie store with realistic, on-demand generated movie data, animated canvas trailers, and infinite/paginated browsing. Built to consume the [MovieForge API](../MovieForge.Api).
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React 19** + **Vite**
+- **lucide-react** — icons
+- **JSZip** — client-side ZIP export of trailer clips
+- Native **Canvas API** + **MediaRecorder** — trailer rendering and export
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Toolbar**: language/region, seed (custom or random, 48-bit+), average likes and reviews per movie — all update data live, no submit button needed
+- **Table View** with pagination and an expandable row (modal) showing trailer, cast, likes, and reviews
+- **Gallery View** with infinite scroll
+- Likes and reviews are **hidden by default** and expand on demand
+- Fully seeded, reproducible **canvas-rendered trailers** — camera pan/zoom, rotating light rays, animated title, playable with audio
+- **Export Page as ZIP** — records the current page's trailers as `.webm` files
+- Changing seed, locale, likes, or reviews resets pagination/scroll but keeps unrelated data (e.g. changing likes never changes the title or cast)
 
-## Expanding the Oxlint configuration
+## Project Structure
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```
+src/
+├── components/
+│   ├── Toolbar/
+│   ├── TableView/
+│   ├── GalleryView/
+│   ├── Pagination/
+│   └── VideoModal/
+├── hooks/
+│   └── useInfiniteScroll.js
+├── services/
+│   └── api.js            # backend fetch layer
+├── utils/
+│   ├── trailerRenderer.js  # canvas trailer drawing
+│   └── exportTrailers.js   # ZIP export via MediaRecorder
+└── App.jsx
+```
+
+## Getting Started
+
+### Prerequisites
+- Node.js 18+
+
+### Run locally
+```bash
+git clone <this-repo-url>
+cd movieforge-frontend
+npm install
+npm run dev
+```
+
+App runs at `http://localhost:5173` by default.
+
+### Configuration
+Set the backend URL in `.env`:
+```
+VITE_API_BASE_URL=http://localhost:5203
+```
+
+### Scripts
+| Command           | Description              |
+|--------------------|--------------------------|
+| `npm run dev`      | Start dev server          |
+| `npm run build`    | Production build          |
+| `npm run preview`  | Preview production build  |
+| `npm run lint`     | Lint with oxlint          |
+
+## Backend
+
+This app requires the [MovieForge API](../MovieForge.Api) to be running — all movie data is generated server-side.
+
+## License
+
+Built as part of an internship assignment (Itransition).
